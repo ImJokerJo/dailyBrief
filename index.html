@@ -37,7 +37,7 @@ nav .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 nav a{flex:none;text-decoration:none;padding:12px 14px;min-height:44px;font-weight:500;font-size:15px;color:var(--mute);border-bottom:3px solid transparent}
 nav a[aria-current]{color:var(--ink);border-color:var(--acc)}
 nav a:focus-visible,select:focus-visible,.story h3 a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-main{padding:28px 0 48px}
+main.wrap{padding-block:28px 48px}
 .lead{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:28px}
 @media(max-width:900px){.lead{grid-template-columns:minmax(0,1fr)}}
 .kick{font-size:13px;font-weight:600;color:var(--acc);margin:0 0 8px}
@@ -80,6 +80,8 @@ ol.q,ul.q{margin:0;padding-left:20px;display:grid;gap:8px}
 .gl div{background:var(--card);border-radius:10px;padding:12px 14px}.gl b{display:block}
 .empty{padding:60px 0;text-align:center;color:var(--mute)}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding:20px 0 40px}
+nav a sup{font-size:11px;margin-left:3px;color:var(--mute)}
+@media(max-width:600px){.mk ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}.mk .v{font-size:17px}}
 .mtable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .mtable td,.mtable th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}
 .mtable td:first-child,.mtable th:first-child{text-align:left}
@@ -112,19 +114,20 @@ const cite=t=>esc(t).replace(/\s*\[\[(\d+)\]\]/g,(m,n)=>{const s=D.sources?.[n];
 const arr=x=>Array.isArray(x)?x:[];
 
 function fmtDate(d){const [y,m,dd]=String(d||"").split("-").map(Number);if(!y)return"";return new Date(y,m-1,dd).toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+function pub(iso){const t=new Date(iso);return isNaN(t)?"":" · "+esc(t.toLocaleString("en-MY",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kuala_Lumpur"}))}
 function fmtTime(iso){const t=new Date(iso);return isNaN(t)?"":t.toLocaleTimeString("en-MY",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kuala_Lumpur"})}
 
 function story(s,big){
   const also=arr(s.also).map(a=>D.sources?.[a]).filter(Boolean);
   return `<article class="story${big?" big":""}">
-  <p class="meta"><span class="s">${esc(s.section)}</span> · ${esc(s.topic)}</p>
+  <p class="meta"><span class="s">${esc(s.section)}</span> · ${esc(s.topic)}${pub(s.published)}</p>
   <h3>${link(s.link,s.headline)}</h3>
   ${s.summary?`<p>${esc(s.summary)}</p>`:""}
   ${s.why?`<p class="why"><b>Why it matters:</b> ${esc(s.why)}</p>`:""}
   <p class="foot">${link(s.link,s.outlet,"src")}${also.length?` <span>Also:</span>${also.map(a=>link(a.link,a.outlet,"src")).join("")}`:""}${arr(s.tags).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</p>
 </article>`}
 
-function brief(s){return `<li>${link(s.link,s.headline,"h")} ${link(s.link,s.outlet,"src")}${s.why?`<br><span class="meta">${esc(s.why)}</span>`:""}</li>`}
+function brief(s){return `<li>${link(s.link,s.headline,"h")} ${link(s.link,s.outlet,"src")}<span class="meta">${pub(s.published)}</span>${s.why?`<br><span class="meta">${esc(s.why)}</span>`:""}</li>`}
 
 function markets(){
   const m=arr(D.markets),max=Math.max(1,...m.map(x=>Math.abs(+x.change||0)));
@@ -134,7 +137,10 @@ function markets(){
 function viewTop(){
   const a=D.analysis||{},st=arr(D.stories),lead=st.find(s=>s.id===a.lead?.id)||st.find(s=>s.rank==="must")||st[0];
   const must=st.filter(s=>s.rank==="must"&&s!==lead);
-  const L=a.lead||{};
+  const L=a.lead||{},worth=st.filter(s=>s.rank!=="must"&&s!==lead);
+  const also=worth.length?`<h2 class="sec">Worth knowing</h2><ul class="list">${worth.map(brief).join("")}</ul>`:"";
+  if(!a.top_line)return `<section class="lead"><div>${lead?story(lead,true):""}</div><div>${also.replace('class="sec"','class="sec" style="margin-top:0"')}</div></section>
+<h2 class="sec">Must read</h2>${must.length?`<div class="grid">${must.map(s=>story(s)).join("")}</div>`:`<p class="meta">Nothing else marked must-read today.</p>`}`;
   return `<section class="lead">
   <div><p class="kick">Top line</p><h2>${cite(a.top_line||lead?.headline||"")}</h2>
    ${L.context?`<p><span class="lab">Background</span>${cite(L.context)}</p>`:""}
@@ -145,7 +151,8 @@ function viewTop(){
 </section>
 <h2 class="sec">Must read</h2><div class="grid">${must.map(s=>story(s)).join("")}</div>
 ${arr(a.dots).length?`<h2 class="sec">Connecting the dots</h2>${dots(a)}`:""}
-${arr(a.questions).length?`<h2 class="sec">Dig deeper</h2><ol class="q">${a.questions.map(q=>`<li>${esc(q)}</li>`).join("")}</ol>`:""}`;
+${arr(a.questions).length?`<h2 class="sec">Dig deeper</h2><ol class="q">${a.questions.map(q=>`<li>${esc(q)}</li>`).join("")}</ol>`:""}
+${also}`;
 }
 
 function dots(a){return arr(a.dots).map(d=>`<p class="view"><span class="lab">View</span>${cite(d.text)}${d.parallel?`<br><span class="meta">Historical parallel: ${esc(d.parallel)}</span>`:""}</p>`).join("")}
@@ -184,7 +191,8 @@ function tab(){const h=location.hash.slice(1);return TABS.some(t=>t[0]===h)?h:"t
 
 function render(){
   const t=tab();
-  $("tabs").innerHTML=TABS.map(([id,n])=>`<a href="#${id}"${id===t?' aria-current="page"':""}>${esc(n)}</a>`).join("");
+  const cnt=id=>SEC[id]&&D?arr(D.stories).filter(s=>s.section===SEC[id]).length:0;
+  $("tabs").innerHTML=TABS.map(([id,n])=>`<a href="#${id}"${id===t?' aria-current="page"':""}>${esc(n)}${cnt(id)?`<sup>${cnt(id)}</sup>`:""}</a>`).join("");
   if(!D)return;
   $("main").innerHTML=t==="top"?viewTop():t==="markets"?viewMarkets():t==="analysis"?viewAnalysis():viewSection(SEC[t]);
 }
@@ -196,7 +204,7 @@ function show(data){
   $("note").hidden=!note;$("noteText").textContent=note;
   markets();render();
   const f=arr(D.feeds_failed),mo=D.models||{};
-  $("foot").textContent=`Stories sorted by ${mo.light||"a light Gemini model"}; analysis by ${mo.analysis||"a stronger Gemini model"}. Every link goes to the outlet's own article.${f.length?` Feeds that failed: ${f.length}.`:""}`;
+  $("foot").textContent=`Stories sorted by ${mo.light||"a light Gemini model"}; ${Object.keys(D.analysis||{}).length?`analysis by ${mo.analysis||"a stronger Gemini model"}`:"the analysis didn't run for this edition"}. Every link goes to the outlet's own article.${f.length?` Feeds that failed: ${f.length}.`:""}`;
 }
 
 function msg(t){$("main").innerHTML=`<p class="empty">${esc(t)}</p>`;$("dateline").textContent=t}
