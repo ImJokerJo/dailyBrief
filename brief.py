@@ -5,7 +5,7 @@ RSS feeds -> light Gemini model (picks and sorts stories) -> stronger Gemini mod
 -> Telegram message built from the same data.
 Links always come from the feeds, never from the model.
 """
-import os, re, json, time, html, datetime, requests, feedparser
+import os, re, json, time, glob, html, datetime, requests, feedparser
 
 FEEDS = {
     "US & World": [
@@ -146,6 +146,11 @@ who wants to think like a CEO.
 
 Style rules:
 - Facts come ONLY from the stories below. Never invent facts, numbers or quotes.
+- Exception for "dots" and "questions": you may link today's stories to EARLIER DAYS below
+  (name them by date, e.g. "(Dec 11)") and to well-known background: past events, how an
+  industry or policy works, long-running trends. Start such background with "Background:".
+  Never present a background claim as today's news, and give no recent numbers that are not
+  in the stories.
 - Cite every fact with the story id in double brackets exactly as given, e.g. [[12]]. Never write
   outlet names as citations and never write URLs; the ids become linked outlet names.
 - Keep facts and opinion apart: analysis goes in the fields meant for it; speculation only in "scenarios".
@@ -153,7 +158,7 @@ Style rules:
   differences between outlets when you see them.
 - Give short historical or geopolitical context and historical parallels where they truly fit.
 - Explain jargon in "glossary".
-- Plain words, short sentences, no filler. Total under 900 words.
+- Plain words, short sentences, no filler. Total under 1200 words.
 
 Return JSON only, in this shape:
 {{
@@ -162,19 +167,22 @@ Return JSON only, in this shape:
            "perspectives": [{{"angle": "e.g. Washington / Beijing / markets", "text": "... [[n]]"}}],
            "questions": ["follow-up question", "..."]}},
  "regions": {{"US & World": "2-sentence overview [[n]]", "Asia & Malaysia": "...", "Tech & AI": "..."}},
- "dots": [{{"text": "A + B -> likely next effect, and over what timeframe [[n]] [[m]]", "parallel": "historical parallel or empty"}}],
+ "dots": [{{"text": "4-6 sentences: (1) the two or three stories being linked, each in plain words [[n]] [[m]]; (2) the mechanism, step by step, of how one leads to the other (e.g. tariffs -> higher US chip prices -> orders shift to Malaysian OSATs); (3) the likely next effect and over what timeframe; (4) what would prove this view wrong", "parallel": "one or two sentences: the past event, the year, and what happened then; empty if none fits"}}],
  "framing": [{{"topic": "...", "text": "how outlets frame it differently [[n]] [[m]]"}}],
  "ceo": [{{"theme": "...", "opportunity": "...", "risk": "...", "decision": "one decision this quarter"}}],
  "for_you": ["what this means for a Malaysian investor holding US tech and local funds [[n]]"],
  "scenarios": [{{"text": "...", "horizon": "weeks | months | this quarter", "confidence": "low | medium | high"}}],
  "glossary": [{{"term": "...", "meaning": "a few plain words"}}],
- "questions": ["question worth digging into today"],
+ "questions": ["2-3 sentences each: the question; why it matters to this reader, naming the story it comes from in words (no [[n]] here); and what number, report or event would answer it"],
  "watch": ["what to watch next"]
 }}
 Counts: perspectives 2-3, dots 2-3, framing 1-2, ceo 1-2 (for a Malaysian semiconductor or
 manufacturing firm), for_you 2, scenarios 2-3, glossary 2-5, questions 2-3, watch 2-3.
 
 MARKETS (verified): {markets}
+
+EARLIER DAYS (from this brief's own archive, for connections only):
+{earlier}
 
 STORIES:
 {stories}"""
@@ -229,8 +237,30 @@ def analyse(stories, items, markets):
         lines.append(f"[[{s['id']}]] ({s['section']}, {s['rank']}) {s['outlet']}: {s['headline']} | "
                      f"{s['summary']}" + (f" | Also covered by: {others}" if others else ""))
     mk = " | ".join(f"{m['name']} {m['value']:,} ({m['change']:+.2f}%)" for m in markets) or "unavailable"
-    out, used = gemini(MODEL, FALLBACK["analysis"], ANALYSIS_PROMPT.format(markets=mk, stories="\n".join(lines)))
+    out, used = gemini(MODEL, FALLBACK["analysis"], ANALYSIS_PROMPT.format(markets=mk, stories="\n".join(lines), earlier=earlier_days()))
     return scrub(out), used
+
+
+def earlier_days(n=7):
+    """Top stories from the last n archived briefs, so the analysis can link across days."""
+    today = datetime.datetime.now(MYT).strftime("%Y-%m-%d")
+    out = []
+    for path in sorted(glob.glob("data/archive/*.json"), reverse=True):
+        day = os.path.basename(path)[:-5]
+        if day >= today:
+            continue
+        try:
+            d = json.load(open(path, encoding="utf-8"))
+        except Exception:
+            continue
+        label = datetime.date.fromisoformat(day).strftime("%b %d")
+        top = (d.get("analysis") or {}).get("top_line", "")
+        lines = [f"({label}) Top line: {REF.sub('', top).strip()}"] if top else []
+        lines += [f"({label}) {s['headline']}" for s in d.get("stories", []) if s.get("rank") == "must"][:6]
+        out += lines
+        if len({l[:8] for l in out}) >= n:
+            break
+    return "\n".join(out) or "none yet"
 
 
 def clean(s):
@@ -378,7 +408,7 @@ if __name__ == "__main__":
     data = build_data(items, failed, markets, stories, analysis, models)
     save(data)
     msg = telegram_message(data)
-        if os.environ.get("TELEGRAM_TOKEN"):
+    if os.environ.get("TELEGRAM_TOKEN"):
         try:
             send_telegram(msg)
         except Exception as ex:  # never block the dashboard data because Telegram failed
