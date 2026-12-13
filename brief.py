@@ -102,14 +102,20 @@ def gemini(model, fallback, prompt):
     Retries once if the answer comes back cut off or not valid JSON."""
     for m in (model, fallback):
         for attempt in (1, 2):
-            r = requests.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
-                params={"key": os.environ["GEMINI_API_KEY"]},
-                json={"contents": [{"parts": [{"text": prompt}]}],
-                      "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3,
-                                           "maxOutputTokens": 32768}},
-                timeout=300,
-            )
+            try:
+                r = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
+                    params={"key": os.environ["GEMINI_API_KEY"]},
+                    json={"contents": [{"parts": [{"text": prompt}]}],
+                          "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3,
+                                               "maxOutputTokens": 32768}},
+                    timeout=300,
+                )
+            except requests.RequestException as ex:  # timeout or dropped connection
+                if m == fallback:
+                    raise
+                print(f"Model {m} did not answer ({type(ex).__name__}), trying {fallback}")
+                break
             # 429/5xx = overloaded or rate-limited: the fallback model usually still answers
             if (r.status_code in (400, 404, 429) or r.status_code >= 500) and m != fallback:
                 print(f"Model {m} unavailable ({r.status_code}), trying {fallback}")
