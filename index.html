@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f6f6f7,#1c1e21);--ink:light-dark(#0b0b0c,#ececee);--mute:light-dark(#555a61,#9da3ab);--line:light-dark(#c8cad0,#2e3136);--mast:light-dark(#0b0b0c,#000);--acc:#ff4f00;--up:light-dark(#0b7a3b,#3fd583);--down:light-dark(#c3162a,#ff6b72)}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#e9eaec;--card:#f6f6f7;--ink:#0b0b0c;--mute:#555a61;--line:#c8cad0;--mast:#0b0b0c;--up:#0b7a3b;--down:#c3162a}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
@@ -80,6 +81,8 @@ ol.q,ul.q{margin:0;padding-left:20px;display:grid;gap:8px}
 .gl div{background:var(--card);border-radius:10px;padding:12px 14px}.gl b{display:block}
 .empty{padding:60px 0;text-align:center;color:var(--mute)}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding:20px 0 40px}
+@media(max-width:700px){nav .wrap{mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:40px}}
+.lead h2.sec{margin-top:0}
 nav a sup{font-size:11px;margin-left:3px;color:var(--mute)}
 @media(max-width:600px){.mk ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}.mk .v{font-size:17px}}
 .mtable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -138,9 +141,12 @@ function viewTop(){
   const a=D.analysis||{},st=arr(D.stories),lead=st.find(s=>s.id===a.lead?.id)||st.find(s=>s.rank==="must")||st[0];
   const must=st.filter(s=>s.rank==="must"&&s!==lead);
   const L=a.lead||{},worth=st.filter(s=>s.rank!=="must"&&s!==lead);
+  const deeper=`${arr(a.dots).length?`<h2 class="sec">Connecting the dots</h2>${dots(a)}`:""}
+${arr(a.questions).length?`<h2 class="sec">Dig deeper</h2><ol class="q">${a.questions.map(q=>`<li>${cite(q)}</li>`).join("")}</ol>`:""}`;
   const also=worth.length?`<h2 class="sec">Worth knowing</h2><ul class="list">${worth.map(brief).join("")}</ul>`:"";
-  if(!a.top_line)return `<section class="lead"><div>${lead?story(lead,true):""}</div><div>${also.replace('class="sec"','class="sec" style="margin-top:0"')}</div></section>
-<h2 class="sec">Must read</h2>${must.length?`<div class="grid">${must.map(s=>story(s)).join("")}</div>`:`<p class="meta">Nothing else marked must-read today.</p>`}`;
+  if(!a.top_line)return `<section class="lead"><div>${lead?story(lead,true):""}</div><div>${also}</div></section>
+<h2 class="sec">Must read</h2>${must.length?`<div class="grid">${must.map(s=>story(s)).join("")}</div>`:`<p class="meta">Nothing else marked must-read today.</p>`}
+${deeper}`;
   return `<section class="lead">
   <div><p class="kick">Top line</p><h2>${cite(a.top_line||lead?.headline||"")}</h2>
    ${L.context?`<p><span class="lab">Background</span>${cite(L.context)}</p>`:""}
@@ -150,8 +156,7 @@ function viewTop(){
   <div>${lead?story(lead,true):""}</div>
 </section>
 <h2 class="sec">Must read</h2><div class="grid">${must.map(s=>story(s)).join("")}</div>
-${arr(a.dots).length?`<h2 class="sec">Connecting the dots</h2>${dots(a)}`:""}
-${arr(a.questions).length?`<h2 class="sec">Dig deeper</h2><ol class="q">${a.questions.map(q=>`<li>${cite(q)}</li>`).join("")}</ol>`:""}
+${deeper}
 ${also}`;
 }
 
@@ -193,6 +198,7 @@ function render(){
   const t=tab();
   const cnt=id=>SEC[id]&&D?arr(D.stories).filter(s=>s.section===SEC[id]).length:0;
   $("tabs").innerHTML=TABS.map(([id,n])=>`<a href="#${id}"${id===t?' aria-current="page"':""}>${esc(n)}${cnt(id)?`<sup>${cnt(id)}</sup>`:""}</a>`).join("");
+  document.querySelector("nav a[aria-current]")?.scrollIntoView({block:"nearest",inline:"center"});
   if(!D)return;
   $("main").innerHTML=t==="top"?viewTop():t==="markets"?viewMarkets():t==="analysis"?viewAnalysis():viewSection(SEC[t]);
 }
