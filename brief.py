@@ -86,7 +86,12 @@ Rules:
 - Label every analysis line "View:" and every forecast "Scenario:" so facts and opinion stay apart.
 - Explain any jargon in a few words the first time it appears.
 
-Write in plain text (no markdown tables), in this order:
+Format for Telegram HTML: use <b>...</b> for section headers and the labels "Must read" /
+"Worth knowing", <i>...</i> for View: and Scenario: lines, and "• " to start each bullet.
+Put an empty line between sections. Use no other tags and no markdown (no * or #).
+Write & as &amp; and < as &lt; in normal text.
+
+Write, in this order:
 1. Top line: the single biggest story in one sentence.
 2. Sections US & World, Asia & Malaysia, Tech & AI: "Must read" (max 3) and "Worth knowing" (max 2),
    one line each: what happened (outlet) + why it matters.
@@ -119,17 +124,31 @@ def ask_gemini(markets, headlines):
 
 def send_telegram(msg):
     url = f"https://api.telegram.org/bot{os.environ['TELEGRAM_TOKEN']}/sendMessage"
-    for i in range(0, len(msg), 4000):
-        requests.post(url, data={"chat_id": os.environ["TELEGRAM_CHAT_ID"],
-                                 "text": msg[i:i+4000]}, timeout=30).raise_for_status()
+    chunks, cur = [], ""
+    for para in msg.split("\n\n"):  # split on paragraphs so tags are never cut in half
+        if cur and len(cur) + len(para) + 2 > 3900:
+            chunks.append(cur)
+            cur = para
+        else:
+            cur = f"{cur}\n\n{para}" if cur else para
+    if cur:
+        chunks.append(cur)
+    chat = os.environ["TELEGRAM_CHAT_ID"]
+    for c in chunks:
+        r = requests.post(url, data={"chat_id": chat, "text": c, "parse_mode": "HTML",
+                                     "disable_web_page_preview": "true"}, timeout=30)
+        if r.status_code == 400:  # bad HTML from the model: fall back to plain text
+            r = requests.post(url, data={"chat_id": chat, "text": html.unescape(re.sub("<[^>]+>", "", c))},
+                              timeout=30)
+        r.raise_for_status()
 
 
 if __name__ == "__main__":
     headlines, failed = fetch_headlines()
     markets = fetch_markets()
     brief = ask_gemini(markets, headlines)
-    msg = f"Markets: {markets}\n\n{brief}"
+    msg = f"<b>Markets</b>\n{html.escape(markets)}\n\n{brief}"
     if failed:
-        msg += "\n\n(Feeds that failed today: " + ", ".join(failed) + ")"
+        msg += "\n\n<i>Feeds that failed today: " + html.escape(", ".join(failed)) + "</i>"
     send_telegram(msg)
     print(msg)
