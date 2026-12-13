@@ -343,12 +343,22 @@ def send_telegram(msg):
         chunks.append(cur)
     chat = os.environ["TELEGRAM_CHAT_ID"]
     for c in chunks:
-        r = requests.post(url, data={"chat_id": chat, "text": c, "parse_mode": "HTML",
-                                     "disable_web_page_preview": "true"}, timeout=30)
+        r = post_retry(url, {"chat_id": chat, "text": c, "parse_mode": "HTML",
+                             "disable_web_page_preview": "true"})
         if r.status_code == 400:  # bad HTML: fall back to plain text
-            r = requests.post(url, data={"chat_id": chat, "text": html.unescape(re.sub("<[^>]+>", "", c))},
-                              timeout=30)
+            r = post_retry(url, {"chat_id": chat, "text": html.unescape(re.sub("<[^>]+>", "", c))})
         r.raise_for_status()
+
+
+def post_retry(url, data, tries=4):
+    for i in range(tries):  # Telegram sometimes resets the connection: wait and retry
+        try:
+            return requests.post(url, data=data, timeout=30)
+        except requests.exceptions.RequestException as ex:
+            if i == tries - 1:
+                raise
+            print("Telegram retry", i + 1, repr(ex))
+            time.sleep(5 * (i + 1))
 
 
 if __name__ == "__main__":
@@ -368,6 +378,9 @@ if __name__ == "__main__":
     data = build_data(items, failed, markets, stories, analysis, models)
     save(data)
     msg = telegram_message(data)
-    if os.environ.get("TELEGRAM_TOKEN"):
-        send_telegram(msg)
+        if os.environ.get("TELEGRAM_TOKEN"):
+        try:
+            send_telegram(msg)
+        except Exception as ex:  # never block the dashboard data because Telegram failed
+            print("Telegram failed:", repr(ex))
     print(msg)
