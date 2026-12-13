@@ -29,10 +29,13 @@ TICKERS = {"S&P 500": "^GSPC", "Nasdaq": "^IXIC", "Dow": "^DJI", "KLCI": "^KLSE"
            "USD/MYR": "MYR=X", "Brent": "BZ=F", "US 10Y": "^TNX"}
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
 MAX_AGE_H = 24
+SHORT_NAMES = {"cnbc.com": "CNBC", "bbci.co.uk": "BBC", "aljazeera.com": "Al Jazeera",
+               "malaymail.com": "Malay Mail", "techcrunch.com": "TechCrunch",
+               "theverge.com": "The Verge", "hnrss.org": "Hacker News"}
 
 
 def fetch_headlines():
-    out, failed, seen = {}, [], set()
+    out, failed, seen, links = {}, [], set(), {}
     cutoff = time.time() - MAX_AGE_H * 3600
     for section, urls in FEEDS.items():
         items = []
@@ -41,7 +44,8 @@ def fetch_headlines():
             if not feed.entries:
                 failed.append(url)
                 continue
-            src = feed.feed.get("title", url.split("/")[2])[:40]
+            host = url.split("/")[2]
+            src = next((n for d, n in SHORT_NAMES.items() if d in host), feed.feed.get("title", host)[:40])
             for e in feed.entries[:25]:
                 t = e.get("published_parsed") or e.get("updated_parsed")
                 if t and time.mktime(t) < cutoff:
@@ -56,9 +60,11 @@ def fetch_headlines():
                     continue
                 seen.add(key)
                 summary = re.sub("<[^>]+>", "", html.unescape(e.get("summary", "")))[:200]
-                items.append(f"- [{src_item}] {title} | {summary}")
+                n = len(links) + 1
+                links[n] = (src_item, e.get("link", ""))
+                items.append(f"- [[{n}]] {src_item}: {title} | {summary}")
         out[section] = items
-    return out, failed
+    return out, failed, links
 
 
 def fetch_markets():
@@ -81,8 +87,11 @@ Priority: finance and business, then politics, then tech and AI.
 
 Rules:
 - Facts come ONLY from the headlines below; never invent facts or numbers.
-- Cite the outlet in brackets after each fact, e.g. (Reuters). Each headline starts with its outlet.
-- Where outlets from different countries or sides frame a story differently, say so in one line.
+- Each headline starts with its number in double brackets, e.g. [[12]], then its outlet.
+  After every fact, cite it with that number exactly as given, e.g. [[12]]. Do not write outlet
+  names or URLs yourself; the numbers become linked outlet names.
+- Where outlets from different countries or sides frame a story differently, say so in one line,
+  citing both numbers.
 - Label every analysis line "View:" and every forecast "Scenario:" so facts and opinion stay apart.
 - Explain any jargon in a few words the first time it appears.
 
@@ -94,7 +103,7 @@ Write & as &amp; and < as &lt; in normal text.
 Write, in this order:
 1. Top line: the single biggest story in one sentence.
 2. Sections US & World, Asia & Malaysia, Tech & AI: "Must read" (max 3) and "Worth knowing" (max 2),
-   one line each: what happened (outlet) + why it matters.
+   one line each: what happened [[n]] + why it matters.
 3. "Connecting the dots": 2 to 3 links between stories in different sections:
    A + B -> likely next effect, and over what timeframe. Add a historical parallel if a strong one exists.
 4. "CEO lens": for the 1 or 2 biggest themes, what a CEO of a Malaysian semiconductor or
@@ -102,6 +111,7 @@ Write, in this order:
 5. "For you": 2 bullets for a Malaysian investor holding US tech and local funds.
 6. "Dig deeper": 2 follow-up questions worth exploring today.
 
+The market numbers are already shown above your text: do not repeat them as a block.
 Skip sports, celebrity, crime and duplicates. Max 550 words. Be direct; no filler.
 
 MARKETS (verified numbers, copy as-is): {markets}
@@ -120,6 +130,18 @@ def ask_gemini(markets, headlines):
     )
     r.raise_for_status()
     return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+
+
+def add_links(text, links):
+    def link(m):
+        n = int(m.group(1))
+        if n not in links:
+            return ""
+        name, url = links[n]
+        if not url.startswith("http"):
+            return f"({html.escape(name)})"
+        return f'(<a href="{html.escape(url, quote=True)}">{html.escape(name)}</a>)'
+    return re.sub(r"\s*\[\[(\d+)\]\]", lambda m: " " + link(m), text)
 
 
 def send_telegram(msg):
@@ -144,9 +166,9 @@ def send_telegram(msg):
 
 
 if __name__ == "__main__":
-    headlines, failed = fetch_headlines()
+    headlines, failed, links = fetch_headlines()
     markets = fetch_markets()
-    brief = ask_gemini(markets, headlines)
+    brief = add_links(ask_gemini(markets, headlines), links)
     msg = f"<b>Markets</b>\n{html.escape(markets)}\n\n{brief}"
     if failed:
         msg += "\n\n<i>Feeds that failed today: " + html.escape(", ".join(failed)) + "</i>"
