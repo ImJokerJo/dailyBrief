@@ -7,12 +7,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f6f6f7,#1c1e21);--ink:light-dark(#0b0b0c,#ececee);--mute:light-dark(#555a61,#9da3ab);--line:light-dark(#c8cad0,#2e3136);--mast:light-dark(#0b0b0c,#000);--acc:#ff4f00;--up:light-dark(#0b7a3b,#3fd583);--down:light-dark(#c3162a,#ff6b72)}
-@supports not (color:light-dark(#000,#fff)){:root{--bg:#e9eaec;--card:#f6f6f7;--ink:#0b0b0c;--mute:#555a61;--line:#c8cad0;--mast:#0b0b0c;--up:#0b7a3b;--down:#c3162a}}
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#f6f6f7,#1c1e21);--ink:light-dark(#0b0b0c,#ececee);--mute:light-dark(#555a61,#9da3ab);--line:light-dark(#c8cad0,#2e3136);--mast:light-dark(#0b0b0c,#000);--acc:#ff4f00;--acc-ink:light-dark(#b83a00,#ff7a3d);--up:light-dark(#0b7a3b,#3fd583);--down:light-dark(#c3162a,#ff6b72)}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#e9eaec;--card:#f6f6f7;--ink:#0b0b0c;--mute:#555a61;--line:#c8cad0;--mast:#0b0b0c;--acc-ink:#b83a00;--up:#0b7a3b;--down:#c3162a}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
-a{color:inherit}
+a{color:inherit;text-underline-offset:.18em}
+::selection{background:var(--acc);color:#111}
+h1,h2,h3{text-wrap:balance}p,li{text-wrap:pretty}
 html{scroll-padding-top:72px}
 .scroll{overflow-x:auto}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
@@ -30,29 +32,28 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:
 .mk .n{font-size:13px;color:var(--mute)}
 .mk .v{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 .mk .c{font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
-.bar{height:6px;background:var(--line);border-radius:3px;position:relative;overflow:hidden}
-.bar i{position:absolute;top:0;bottom:0;border-radius:3px}
 .up{color:var(--up)}.down{color:var(--down)}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 nav .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 nav a{flex:none;text-decoration:none;padding:12px 14px;min-height:44px;font-weight:500;font-size:15px;color:var(--mute);border-bottom:3px solid transparent}
-nav a[aria-current]{color:var(--ink);border-color:var(--acc)}
-nav a:focus-visible,select:focus-visible,.story h3 a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav a[aria-current]{color:var(--ink);border-color:var(--acc-ink)}
+nav a:focus-visible,select:focus-visible,.story h3 a:focus-visible{outline:2px solid var(--acc-ink);outline-offset:2px}
 main.wrap{padding-block:28px 48px}
 .lead{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:28px}
 @media(max-width:900px){.lead{grid-template-columns:minmax(0,1fr)}}
-.kick{font-size:13px;font-weight:600;color:var(--acc);margin:0 0 8px}
 .lead h2{font-size:clamp(28px,4.2vw,44px);line-height:1.08;margin:0 0 16px;font-weight:600;letter-spacing:-.015em}
 h2.sec{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:36px 0 14px;font-weight:600}
 h3{margin:0}
-.view{background:var(--card);border-radius:10px;padding:14px 16px;margin:0 0 12px}
-.lab{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--ink);color:var(--bg);margin-right:8px;vertical-align:2px}
+.view{background:var(--card);border-radius:10px;padding:14px 16px;margin:0 0 12px;max-width:72ch}
+ol.q,ul.q,.lead p,.persp{max-width:72ch}
+.vg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin-bottom:12px}.vg .view{margin:0;max-width:none}
+.lab{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);margin-right:8px;vertical-align:1px}
 .spec{border:1.5px dashed var(--acc);background:transparent}
-.spec .lab{background:var(--acc);color:#111}
+.spec .lab{background:var(--acc);border-color:var(--acc);color:#111}
 .persp{display:grid;gap:10px;margin:14px 0}
-.persp div{padding-left:12px;border-left:2px solid var(--line)}
+.persp div{padding-top:10px;border-top:1px solid var(--line)}
 .persp b{display:block;font-size:14px}
-.src{font-size:12px;font-weight:600;text-decoration:none;color:var(--acc);white-space:nowrap;margin-left:4px}
+.src{font-size:12px;font-weight:600;text-decoration:none;color:var(--acc-ink);white-space:nowrap;margin-left:4px}
 .src:hover{text-decoration:underline}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
 .story{background:var(--card);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
@@ -65,7 +66,7 @@ h3{margin:0}
 .why{font-size:15px}
 .why b{font-weight:600}
 .foot{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--mute);margin-top:auto!important;padding-top:6px}
-.tag{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--ink)}
+.tag{font-size:12px;color:var(--mute)}
 .list{list-style:none;margin:0;padding:0;display:grid}
 .list li{padding:12px 0;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0}
@@ -88,7 +89,6 @@ nav a sup{font-size:11px;margin-left:3px;color:var(--mute)}
 .mtable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .mtable td,.mtable th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right}
 .mtable td:first-child,.mtable th:first-child{text-align:left}
-@media(prefers-reduced-motion:no-preference){.story{transition:transform .15s}.story:hover{transform:translateY(-2px)}}
 </style>
 </head>
 <body>
@@ -117,6 +117,7 @@ const cite=t=>esc(t).replace(/\s*\[\[(\d+)\]\]/g,(m,n)=>{const s=D.sources?.[n];
 const arr=x=>Array.isArray(x)?x:[];
 
 function fmtDate(d){const [y,m,dd]=String(d||"").split("-").map(Number);if(!y)return"";return new Date(y,m-1,dd).toLocaleDateString("en-MY",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+const pct=c=>(c>=0?"+":"\u2212")+Math.abs(c).toFixed(2)+"%";
 function pub(iso){const t=new Date(iso);return isNaN(t)?"":" · "+esc(t.toLocaleString("en-MY",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",timeZone:"Asia/Kuala_Lumpur"}))}
 function fmtTime(iso){const t=new Date(iso);return isNaN(t)?"":t.toLocaleTimeString("en-MY",{hour:"numeric",minute:"2-digit",timeZone:"Asia/Kuala_Lumpur"})}
 
@@ -133,8 +134,8 @@ function story(s,big){
 function brief(s){return `<li>${link(s.link,s.headline,"h")} ${link(s.link,s.outlet,"src")}<span class="meta">${pub(s.published)}</span>${s.why?`<br><span class="meta">${esc(s.why)}</span>`:""}</li>`}
 
 function markets(){
-  const m=arr(D.markets),max=Math.max(1,...m.map(x=>Math.abs(+x.change||0)));
-  $("mk").innerHTML=m.length?m.map(x=>{const c=+x.change||0,w=Math.abs(c)/max*50;return `<li><span class="n">${esc(x.name)}</span><span class="v">${esc(Number(x.value).toLocaleString("en-MY",{maximumFractionDigits:2}))}</span><span class="c ${c>=0?"up":"down"}">${c>=0?"▲":"▼"} ${esc(Math.abs(c).toFixed(2))}%</span><span class="bar"><i style="background:var(--${c>=0?"up":"down"});${c>=0?`left:50%;width:${w}%`:`right:50%;width:${w}%`}"></i></span></li>`}).join(""):`<li><span class="n">Market data unavailable today</span></li>`;
+  const m=arr(D.markets);
+  $("mk").innerHTML=m.length?m.map(x=>{const c=+x.change||0;return `<li><span class="n">${esc(x.name)}</span><span class="v">${esc(Number(x.value).toLocaleString("en-MY",{maximumFractionDigits:2}))}</span><span class="c ${c>=0?"up":"down"}">${pct(c)}</span></li>`}).join(""):`<li><span class="n">Market data unavailable today</span></li>`;
 }
 
 function viewTop(){
@@ -148,7 +149,7 @@ ${arr(a.questions).length?`<h2 class="sec">Dig deeper</h2><ol class="q">${a.ques
 <h2 class="sec">Must read</h2>${must.length?`<div class="grid">${must.map(s=>story(s)).join("")}</div>`:`<p class="meta">Nothing else marked must-read today.</p>`}
 ${deeper}`;
   return `<section class="lead">
-  <div><p class="kick">Top line</p><h2>${cite(a.top_line||lead?.headline||"")}</h2>
+  <div><h2>${esc(a.top_line||lead?.headline||"").replace(/\s*\[\[\d+\]\]/g,"")}</h2>
    ${L.context?`<p><span class="lab">Background</span>${cite(L.context)}</p>`:""}
    ${arr(L.perspectives).length?`<div class="persp">${arr(L.perspectives).map(p=>`<div><b>${esc(p.angle)}</b>${cite(p.text)}</div>`).join("")}</div>`:""}
    ${arr(L.questions).length?`<p class="side"><b>Questions to follow</b></p><ul class="q">${arr(L.questions).map(q=>`<li>${cite(q)}</li>`).join("")}</ul>`:""}
@@ -160,7 +161,7 @@ ${deeper}
 ${also}`;
 }
 
-function dots(a){return arr(a.dots).map(d=>`<p class="view"><span class="lab">View</span>${cite(d.text)}${d.parallel?`<br><span class="meta">Historical parallel: ${cite(d.parallel)}</span>`:""}</p>`).join("")}
+function dots(a){return `<div class="vg">${arr(a.dots).map(d=>`<p class="view"><span class="lab">View</span>${cite(d.text)}${d.parallel?`<br><span class="meta">Historical parallel: ${cite(d.parallel)}</span>`:""}</p>`).join("")}</div>`}
 
 function viewSection(name){
   const st=arr(D.stories).filter(s=>s.section===name),ov=D.analysis?.regions?.[name];
@@ -172,8 +173,8 @@ function viewSection(name){
 
 function viewMarkets(){
   const m=arr(D.markets),st=arr(D.stories).filter(s=>["markets","economy","business"].includes(s.topic)),a=D.analysis||{};
-  return `${m.length?`<div class="scroll"><table class="mtable"><thead><tr><th>Market</th><th>Close</th><th>Change</th></tr></thead><tbody>${m.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(Number(x.value).toLocaleString("en-MY",{maximumFractionDigits:2}))}</td><td class="${+x.change>=0?"up":"down"}">${(+x.change>=0?"+":"")+esc((+x.change).toFixed(2))}%</td></tr>`).join("")}</tbody></table></div>`:""}
-  ${arr(a.for_you).length?`<h2 class="sec">For you</h2>${a.for_you.map(t=>`<p class="view"><span class="lab">View</span>${cite(t)}</p>`).join("")}`:""}
+  return `${m.length?`<div class="scroll"><table class="mtable"><thead><tr><th>Market</th><th>Close</th><th>Change</th></tr></thead><tbody>${m.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(Number(x.value).toLocaleString("en-MY",{maximumFractionDigits:2}))}</td><td class="${+x.change>=0?"up":"down"}">${pct(+x.change||0)}</td></tr>`).join("")}</tbody></table></div>`:""}
+  ${arr(a.for_you).length?`<h2 class="sec">For you</h2><div class="vg">${a.for_you.map(t=>`<p class="view"><span class="lab">View</span>${cite(t)}</p>`).join("")}</div>`:""}
   <h2 class="sec">Money and business stories</h2>${st.length?`<div class="grid">${st.map(s=>story(s)).join("")}</div>`:`<p class="meta">No market stories picked today.</p>`}`;
 }
 
@@ -182,9 +183,9 @@ function viewAnalysis(){
   if(!Object.keys(a).length)return `<p class="empty">The analysis didn't run for this edition. The stories are still in the other tabs.</p>`;
   return `${arr(a.dots).length?`<h2 class="sec" style="margin-top:0">Connecting the dots</h2>${dots(a)}`:""}
   ${arr(a.ceo).length?`<h2 class="sec">CEO lens</h2><p class="meta">What a CEO of a Malaysian semiconductor or manufacturing firm would weigh this quarter.</p><div class="cols">${a.ceo.map(c=>`<div class="ceo"><h3>${esc(c.theme)}</h3><dl><dt>Opportunity</dt><dd>${cite(c.opportunity)}</dd><dt>Risk</dt><dd>${cite(c.risk)}</dd><dt>Decision</dt><dd class="d">${cite(c.decision)}</dd></dl></div>`).join("")}</div>`:""}
-  ${arr(a.for_you).length?`<h2 class="sec">For you</h2>${a.for_you.map(t=>`<p class="view"><span class="lab">View</span>${cite(t)}</p>`).join("")}`:""}
-  ${arr(a.framing).length?`<h2 class="sec">How outlets frame it</h2>${a.framing.map(f=>`<p class="view"><span class="lab">${esc(f.topic||"Framing")}</span>${cite(f.text)}</p>`).join("")}`:""}
-  ${arr(a.scenarios).length?`<h2 class="sec">Scenarios</h2><p class="meta">Speculation, not fact.</p>${a.scenarios.map(s=>`<p class="view spec"><span class="lab">Scenario · ${esc(s.horizon)} · ${esc(s.confidence)} confidence</span>${cite(s.text)}</p>`).join("")}`:""}
+  ${arr(a.for_you).length?`<h2 class="sec">For you</h2><div class="vg">${a.for_you.map(t=>`<p class="view"><span class="lab">View</span>${cite(t)}</p>`).join("")}</div>`:""}
+  ${arr(a.framing).length?`<h2 class="sec">How outlets frame it</h2><div class="vg">${a.framing.map(f=>`<p class="view"><span class="lab">${esc(f.topic||"Framing")}</span>${cite(f.text)}</p>`).join("")}</div>`:""}
+  ${arr(a.scenarios).length?`<h2 class="sec">Scenarios</h2><p class="meta">Speculation, not fact.</p><div class="vg">${a.scenarios.map(s=>`<p class="view spec"><span class="lab">Scenario · ${esc(s.horizon)} · ${esc(s.confidence)} confidence</span>${cite(s.text)}</p>`).join("")}</div>`:""}
   ${arr(a.glossary).length?`<h2 class="sec">Terms used today</h2><div class="gl">${a.glossary.map(g=>`<div><b>${esc(g.term)}</b>${cite(g.meaning)}</div>`).join("")}</div>`:""}
   <div class="cols" style="margin-top:20px">
    ${arr(a.questions).length?`<div><h2 class="sec">Dig deeper</h2><ol class="q">${a.questions.map(q=>`<li>${cite(q)}</li>`).join("")}</ol></div>`:""}
