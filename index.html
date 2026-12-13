@@ -145,17 +145,17 @@ function viewTop(){
   <div><p class="kick">Top line</p><h2>${cite(a.top_line||lead?.headline||"")}</h2>
    ${L.context?`<p><span class="lab">Background</span>${cite(L.context)}</p>`:""}
    ${arr(L.perspectives).length?`<div class="persp">${arr(L.perspectives).map(p=>`<div><b>${esc(p.angle)}</b>${cite(p.text)}</div>`).join("")}</div>`:""}
-   ${arr(L.questions).length?`<p class="side"><b>Questions to follow</b></p><ul class="q">${arr(L.questions).map(q=>`<li>${esc(q)}</li>`).join("")}</ul>`:""}
+   ${arr(L.questions).length?`<p class="side"><b>Questions to follow</b></p><ul class="q">${arr(L.questions).map(q=>`<li>${cite(q)}</li>`).join("")}</ul>`:""}
   </div>
   <div>${lead?story(lead,true):""}</div>
 </section>
 <h2 class="sec">Must read</h2><div class="grid">${must.map(s=>story(s)).join("")}</div>
 ${arr(a.dots).length?`<h2 class="sec">Connecting the dots</h2>${dots(a)}`:""}
-${arr(a.questions).length?`<h2 class="sec">Dig deeper</h2><ol class="q">${a.questions.map(q=>`<li>${esc(q)}</li>`).join("")}</ol>`:""}
+${arr(a.questions).length?`<h2 class="sec">Dig deeper</h2><ol class="q">${a.questions.map(q=>`<li>${cite(q)}</li>`).join("")}</ol>`:""}
 ${also}`;
 }
 
-function dots(a){return arr(a.dots).map(d=>`<p class="view"><span class="lab">View</span>${cite(d.text)}${d.parallel?`<br><span class="meta">Historical parallel: ${esc(d.parallel)}</span>`:""}</p>`).join("")}
+function dots(a){return arr(a.dots).map(d=>`<p class="view"><span class="lab">View</span>${cite(d.text)}${d.parallel?`<br><span class="meta">Historical parallel: ${cite(d.parallel)}</span>`:""}</p>`).join("")}
 
 function viewSection(name){
   const st=arr(D.stories).filter(s=>s.section===name),ov=D.analysis?.regions?.[name];
@@ -180,10 +180,10 @@ function viewAnalysis(){
   ${arr(a.for_you).length?`<h2 class="sec">For you</h2>${a.for_you.map(t=>`<p class="view"><span class="lab">View</span>${cite(t)}</p>`).join("")}`:""}
   ${arr(a.framing).length?`<h2 class="sec">How outlets frame it</h2>${a.framing.map(f=>`<p class="view"><span class="lab">${esc(f.topic||"Framing")}</span>${cite(f.text)}</p>`).join("")}`:""}
   ${arr(a.scenarios).length?`<h2 class="sec">Scenarios</h2><p class="meta">Speculation, not fact.</p>${a.scenarios.map(s=>`<p class="view spec"><span class="lab">Scenario · ${esc(s.horizon)} · ${esc(s.confidence)} confidence</span>${cite(s.text)}</p>`).join("")}`:""}
-  ${arr(a.glossary).length?`<h2 class="sec">Terms used today</h2><div class="gl">${a.glossary.map(g=>`<div><b>${esc(g.term)}</b>${esc(g.meaning)}</div>`).join("")}</div>`:""}
+  ${arr(a.glossary).length?`<h2 class="sec">Terms used today</h2><div class="gl">${a.glossary.map(g=>`<div><b>${esc(g.term)}</b>${cite(g.meaning)}</div>`).join("")}</div>`:""}
   <div class="cols" style="margin-top:20px">
-   ${arr(a.questions).length?`<div><h2 class="sec">Dig deeper</h2><ol class="q">${a.questions.map(q=>`<li>${esc(q)}</li>`).join("")}</ol></div>`:""}
-   ${arr(a.watch).length?`<div><h2 class="sec">What to watch next</h2><ul class="q">${a.watch.map(q=>`<li>${esc(q)}</li>`).join("")}</ul></div>`:""}
+   ${arr(a.questions).length?`<div><h2 class="sec">Dig deeper</h2><ol class="q">${a.questions.map(q=>`<li>${cite(q)}</li>`).join("")}</ol></div>`:""}
+   ${arr(a.watch).length?`<div><h2 class="sec">What to watch next</h2><ul class="q">${a.watch.map(q=>`<li>${cite(q)}</li>`).join("")}</ul></div>`:""}
   </div>`;
 }
 
