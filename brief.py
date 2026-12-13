@@ -110,7 +110,8 @@ def gemini(model, fallback, prompt):
                                            "maxOutputTokens": 32768}},
                 timeout=300,
             )
-            if r.status_code in (400, 404) and m != fallback:
+            # 429/5xx = overloaded or rate-limited: the fallback model usually still answers
+            if (r.status_code in (400, 404, 429) or r.status_code >= 500) and m != fallback:
                 print(f"Model {m} unavailable ({r.status_code}), trying {fallback}")
                 break
             r.raise_for_status()
