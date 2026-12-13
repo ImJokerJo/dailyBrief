@@ -310,8 +310,10 @@ def save(data):
     for path in ("data/latest.json", f"data/archive/{data['date']}.json"):
         with open(path, "w", encoding="utf-8") as f:
             f.write(body)
+    days = sorted(f[:-5] for f in os.listdir("data/archive") if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.json", f))
+    with open("data/archive/index.json", "w", encoding="utf-8") as f:
+        json.dump(days, f)
     print(f"Saved data ({len(body.encode()) // 1024} KB, {len(data['stories'])} stories)")
-
 
 # ---------- 4. Telegram (built from the same data) ----------
 
