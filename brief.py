@@ -98,22 +98,31 @@ def fetch_markets():
 # ---------- 2. Gemini ----------
 
 def gemini(model, fallback, prompt):
-    """One JSON call. Falls back to a stable model name if the chosen one is unavailable."""
+    """One JSON call. Falls back to a stable model name if the chosen one is unavailable.
+    Retries once if the answer comes back cut off or not valid JSON."""
     for m in (model, fallback):
-        r = requests.post(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
-            params={"key": os.environ["GEMINI_API_KEY"]},
-            json={"contents": [{"parts": [{"text": prompt}]}],
-                  "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3}},
-            timeout=180,
-        )
-        if r.status_code in (400, 404) and m != fallback:
-            print(f"Model {m} unavailable ({r.status_code}), trying {fallback}")
-            continue
-        r.raise_for_status()
-        text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
-        return json.loads(text), m
+        for attempt in (1, 2):
+            r = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
+                params={"key": os.environ["GEMINI_API_KEY"]},
+                json={"contents": [{"parts": [{"text": prompt}]}],
+                      "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3,
+                                           "maxOutputTokens": 32768}},
+                timeout=300,
+            )
+            if r.status_code in (400, 404) and m != fallback:
+                print(f"Model {m} unavailable ({r.status_code}), trying {fallback}")
+                break
+            r.raise_for_status()
+            cand = r.json()["candidates"][0]
+            text = "".join(p.get("text", "") for p in cand["content"]["parts"] if not p.get("thought"))
+            text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text.strip())
+            try:
+                return json.loads(text), m
+            except json.JSONDecodeError as ex:
+                print(f"{m} attempt {attempt}: bad JSON ({cand.get('finishReason')}, {len(text)} chars): {ex}")
+                if attempt == 2 and m == fallback:
+                    raise
     raise RuntimeError("no model answered")
 
 
