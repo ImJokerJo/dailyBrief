@@ -6,10 +6,17 @@ FEEDS = {
         "https://www.cnbc.com/id/100003114/device/rss/rss.html",
         "https://feeds.bbci.co.uk/news/business/rss.xml",
         "https://feeds.bbci.co.uk/news/world/rss.xml",
+        "https://www.aljazeera.com/xml/rss/all.xml",
     ],
-    "Malaysia": [
-        "https://www.thestar.com.my/rss/business/business-news",
+    "Asia & Malaysia": [
+        "https://news.google.com/rss/search?q=site:channelnewsasia.com+asia+when:1d&hl=en-MY&gl=MY&ceid=MY:en",
+        "https://news.google.com/rss/search?q=site:scmp.com+economy+when:1d&hl=en-MY&gl=MY&ceid=MY:en",
+        "https://news.google.com/rss/search?q=site:thestar.com.my+business+when:1d&hl=en-MY&gl=MY&ceid=MY:en",
         "https://www.malaymail.com/feed/rss/money",
+        "https://news.google.com/rss/search?q=site:malaysiakini.com+when:1d&hl=en-MY&gl=MY&ceid=MY:en",
+        "https://news.google.com/rss/search?q=site:bfm.my+when:1d&hl=en-MY&gl=MY&ceid=MY:en",
+        "https://news.google.com/rss/search?q=site:theedgemalaysia.com+when:1d&hl=en-MY&gl=MY&ceid=MY:en",
+        "https://news.google.com/rss/search?q=site:freemalaysiatoday.com+business+when:1d&hl=en-MY&gl=MY&ceid=MY:en",
         "https://news.google.com/rss/search?q=Bursa+Malaysia+when:1d&hl=en-MY&gl=MY&ceid=MY:en",
     ],
     "Tech & AI": [
@@ -34,17 +41,22 @@ def fetch_headlines():
             if not feed.entries:
                 failed.append(url)
                 continue
+            src = feed.feed.get("title", url.split("/")[2])[:40]
             for e in feed.entries[:25]:
                 t = e.get("published_parsed") or e.get("updated_parsed")
                 if t and time.mktime(t) < cutoff:
                     continue
                 title = e.get("title", "").strip()
+                if " - " in title and "news.google" in url:  # Google News: "Headline - Outlet"
+                    title, src_item = title.rsplit(" - ", 1)
+                else:
+                    src_item = src
                 key = re.sub(r"\W+", "", title.lower())[:60]
                 if not title or key in seen:
                     continue
                 seen.add(key)
                 summary = re.sub("<[^>]+>", "", html.unescape(e.get("summary", "")))[:200]
-                items.append(f"- {title} | {summary}")
+                items.append(f"- [{src_item}] {title} | {summary}")
         out[section] = items
     return out, failed
 
@@ -63,13 +75,29 @@ def fetch_markets():
     return " | ".join(lines)
 
 
-PROMPT = """You are writing a morning news brief for a Malaysian engineer and retail investor.
+PROMPT = """You are a sharp, balanced chief of staff writing a morning brief for a Malaysian
+semiconductor engineer and retail investor who wants to think like a CEO.
 Priority: finance and business, then politics, then tech and AI.
-Using ONLY the headlines below (do not invent facts or numbers), write:
-- First line: the single biggest story in one sentence.
-- For each section (US & World, Malaysia, Tech & AI): "Must read" (max 3) and "Worth knowing" (max 3),
-  one line each: what happened + why it matters to him.
-- Skip sports, celebrity, crime and duplicates. Max 250 words. Plain text, no markdown tables.
+
+Rules:
+- Facts come ONLY from the headlines below; never invent facts or numbers.
+- Cite the outlet in brackets after each fact, e.g. (Reuters). Each headline starts with its outlet.
+- Where outlets from different countries or sides frame a story differently, say so in one line.
+- Label every analysis line "View:" and every forecast "Scenario:" so facts and opinion stay apart.
+- Explain any jargon in a few words the first time it appears.
+
+Write in plain text (no markdown tables), in this order:
+1. Top line: the single biggest story in one sentence.
+2. Sections US & World, Asia & Malaysia, Tech & AI: "Must read" (max 3) and "Worth knowing" (max 2),
+   one line each: what happened (outlet) + why it matters.
+3. "Connecting the dots": 2 to 3 links between stories in different sections:
+   A + B -> likely next effect, and over what timeframe. Add a historical parallel if a strong one exists.
+4. "CEO lens": for the 1 or 2 biggest themes, what a CEO of a Malaysian semiconductor or
+   manufacturing firm would do this quarter: opportunity, risk, one decision.
+5. "For you": 2 bullets for a Malaysian investor holding US tech and local funds.
+6. "Dig deeper": 2 follow-up questions worth exploring today.
+
+Skip sports, celebrity, crime and duplicates. Max 550 words. Be direct; no filler.
 
 MARKETS (verified numbers, copy as-is): {markets}
 
